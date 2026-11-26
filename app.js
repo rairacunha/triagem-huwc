@@ -366,13 +366,14 @@
     if (key in p.extras || ["nascimento", "sexo", "metodoPeso", "tipoAltura", "q1", "q2", "q3", "q4", "q5", "estado", "gravidade", "sk1", "sk2", "sk3", "sk4"].indexOf(key) >= 0) p.extras[key] = v;
     else p.form[key] = v;
     if (key === "q1") p.extras._q1Manual = true;
+    if (key === "pesoAdm") p.extras._pesoAdmManual = true;
     if (key === "metodoPeso" && METODO_PARA_TIPO[v]) {
       var op = opcaoEquivalente(METODO_PARA_TIPO[v], E.mapa.opcoes.tipoPeso);
       if (op) p.form.tipoPeso = op;
     }
     recalcular();
     salvarRascunho();
-    if (semRender) renderResumo(); else renderPaciente(true);
+    if (semRender) { renderResumo(); atualizarCalculados(); } else renderPaciente(true);
   }
 
   function recalcular() {
@@ -381,6 +382,10 @@
       var id = C.idade(x.nascimento, f.visita || hojeISO());
       if (id !== null) f.idade = id;
     }
+    // Primeiro peso: na 1ª visita, o peso atual vira o "peso de admissão" (H s+1) e fica guardado.
+    // Nas visitas seguintes ele não muda e serve de comparação.
+    p.segundaVisita = !vazio(p.base.pesoAdm);
+    if (!p.segundaVisita && !x._pesoAdmManual) f.pesoAdm = vazio(f.peso) ? null : f.peso;
     var imc = C.imc(f.peso, f.altura);
     var pp = C.percPerdaPesoPlanilha(f.pesoHab, f.peso);
     // pergunta 1 da Fase 1: marcada automaticamente pelo IMC, até a nutricionista mudar
@@ -534,8 +539,41 @@
       })));
   }
 
-  function indicadorCalc(rot, r, sufixo, dica) {
-    return h("div", { class: "campo" }, h("div", { class: "rotulo" }, rot, h("span", { class: "tag calc" }, "calculado")),
+  function comparacaoPrimeiroPeso() {
+    var p = E.p, pa = C.numero(p.form.pesoAdm), pe = C.numero(p.form.peso);
+    if (!p.segundaVisita) {
+      var cp = campo("pesoAdm", { dica: "1ª visita: preenchido com o peso atual e guardado na planilha para comparar nas próximas visitas. Corrija se o peso da admissão for outro." });
+      cp.id = "calc-peso";
+      return cp;
+    }
+    var corpo;
+    if (pa === null) corpo = h("b", null, "—");
+    else if (pe === null) corpo = [h("b", { style: "font-size:20px" }, num1(pa) + " kg"), h("div", { class: "dica" }, "Informe o peso atual para comparar.")];
+    else {
+      var dif = pe - pa, pct = dif * 100 / pa;
+      corpo = [h("b", { style: "font-size:20px" }, num1(pa) + " kg"),
+        h("div", { style: "margin-top:4px;font-weight:700;color:" + (dif < 0 ? "var(--risco)" : dif > 0 ? "var(--ok)" : "inherit") },
+          "Peso atual " + num1(pe) + " kg → " + (dif > 0 ? "+" : "") + num1(dif) + " kg (" + (pct > 0 ? "+" : "") + num1(pct) + "%) desde a 1ª visita")];
+    }
+    return h("div", { class: "campo", id: "calc-peso" }, h("div", { class: "rotulo" }, "Primeiro peso (guardado na 1ª visita)", h("span", { class: "tag calc" }, "comparação")),
+      h("div", { class: "cartao", style: "margin:0" }, corpo));
+  }
+
+  /** Atualiza só os cartões calculados, sem mexer no campo em que a pessoa está digitando. */
+  function atualizarCalculados() {
+    var p = E.p; if (!p) return;
+    function trocar(id, novo) {
+      var velho = document.getElementById(id);
+      if (!velho || velho.contains(document.activeElement)) return;
+      velho.replaceWith(novo);
+    }
+    trocar("calc-imc", indicadorCalc("IMC", p.calc.imc, " kg/m²", null, "calc-imc"));
+    trocar("calc-pp", indicadorCalc("%PP (perda de peso)", p.calc.pp, "%", "Fórmula da planilha: (habitual − atual) × 100 ÷ atual.", "calc-pp"));
+    trocar("calc-peso", comparacaoPrimeiroPeso());
+  }
+
+  function indicadorCalc(rot, r, sufixo, dica, id) {
+    return h("div", { class: "campo", id: id || null }, h("div", { class: "rotulo" }, rot, h("span", { class: "tag calc" }, "calculado")),
       h("div", { class: "cartao", style: "margin:0" }, r.pendente ? h("b", { style: "color:var(--alerta)" }, "Pendente" + (r.faltando && r.faltando.length ? " – falta " + r.faltando.join(" e ") : "")) : h("b", { style: "font-size:20px" }, num1(r.valor) + (sufixo || ""))),
       dica ? h("div", { class: "dica" }, dica) : null);
   }
@@ -551,7 +589,7 @@
         tri.id === "strongkids" ? h("div", { class: "aviso info" }, "Paciente com menos de 18 anos: a etapa 3 usa o " + tri.nome + ".") : null,
         campo("sexo"),
         campo("admissao"), campo("visita"),
-        campo("servico"), campo("diagnostico"), campo("comorbidades")
+        campo("servico"), campo("comorbidades")
       ];
     },
     antropometria: function () {
@@ -563,9 +601,10 @@
         estimado ? h("div", { class: "aviso alerta" }, "Peso estimado: a fórmula usada pela unidade ainda precisa ser validada (há divergência na aba Referências). Informe AJ, CB e CP e digite o peso estimado no campo de peso.") : null,
         estimado ? h("div", { class: "linha2" }, campo("aj"), campo("cb")) : null,
         estimado ? campo("cp") : null,
-        indicadorCalc("IMC", p.calc.imc, " kg/m²"),
-        h("div", { class: "linha2" }, campo("pesoHab"), campo("pesoAdm")),
-        indicadorCalc("%PP (perda de peso)", p.calc.pp, "%", "Fórmula da planilha: (habitual − atual) × 100 ÷ atual."),
+        indicadorCalc("IMC", p.calc.imc, " kg/m²", null, "calc-imc"),
+        comparacaoPrimeiroPeso(),
+        campo("pesoHab"),
+        indicadorCalc("%PP (perda de peso)", p.calc.pp, "%", "Fórmula da planilha: (habitual − atual) × 100 ÷ atual.", "calc-pp"),
         campo("classPP"),
         !estimado ? h("h2", null, "Outras medidas") : null,
         !estimado ? h("div", { class: "linha2" }, campo("aj"), campo("cb")) : null,

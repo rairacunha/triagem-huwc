@@ -1,9 +1,9 @@
 /* Service worker: guarda as telas do app no celular para abrir mesmo sem rede.
  * Os dados da planilha (/api) nunca são guardados aqui: o app salva o rascunho
  * e a última cópia do mapa por conta própria, e só no próprio aparelho. */
-var VERSAO = "triagem-web-v2";
+var VERSAO = "triagem-web-v3";
 var ARQUIVOS = ["./", "index.html", "estilos.css", "calculos.js", "dados-navegador.js", "jszip.min.js", "planilha-modelo.xlsx", "app.js",
-  "mapeamento.json", "manifest.webmanifest", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png"];
+  "mapeamento.json", "manifest.webmanifest", "icones/icone.svg", "icones/logo-huwc.png", "icones/icone-192.png", "icones/icone-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));

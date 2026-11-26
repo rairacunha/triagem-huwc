@@ -3,8 +3,8 @@
   "short_name": "Triagem",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f6f7",
-  "theme_color": "#0b6e69",
+  "background_color": "#F3F6F9",
+  "theme_color": "#154D7F",
   "lang": "pt-BR",
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
