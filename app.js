@@ -127,21 +127,55 @@
     processarFila();
   }
 
+  // ------------------------------------------------------------------ login (DEMONSTRAÇÃO)
+  // Protótipo: a senha fica no próprio código e não protege nada de verdade.
+  // Na versão real, o login é a conta institucional da EBSERH (Microsoft 365).
+  var USUARIOS = { priscila: "Priscila" };
+  var SENHA_DEMO = "1234";
+
   function telaUsuario() {
-    E.tela = "usuario";
-    var entrada = h("input", { id: "nome-usuario", autocomplete: "name", placeholder: "Ex.: Nutricionista Ana", value: LS.ler("usuario", "") || "" });
-    trocarTela(h("div", null,
-      h("h1", { texto: "Quem está preenchendo?" }),
-      h("p", { class: "mudo", texto: "Seu nome vai junto com cada triagem gravada na planilha (aba Triagens NRS)." }),
-      entrada,
-      h("p", null),
-      h("button", { class: "botao largo", type: "button", onclick: async function () {
-        if (vazio(entrada.value)) { entrada.focus(); return; }
-        LS.gravar("usuario", entrada.value.trim());
-        await carregarArquivos(); telaInicio(); processarFila();
-      } }, "Continuar")
-    ));
-    entrada.focus();
+    E.tela = "login";
+    document.body.classList.add("no-login");
+    var usuario = h("input", { id: "login-usuario", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", placeholder: "Ex.: priscila" });
+    var senha = h("input", { id: "login-senha", type: "password", autocomplete: "current-password", placeholder: "Senha" });
+    var erro = h("div", { class: "aviso risco", role: "alert", style: "display:none" });
+    [usuario, senha].forEach(function (c) { c.addEventListener("input", function () { erro.style.display = "none"; }); });
+    async function entrar(ev) {
+      if (ev) ev.preventDefault();
+      var u = usuario.value.trim(), chave = u.toLowerCase();
+      if (!u) { usuario.focus(); return; }
+      if (senha.value !== SENHA_DEMO) {
+        erro.textContent = "Usuário ou senha incorretos. Na demonstração, a senha é " + SENHA_DEMO + ".";
+        erro.style.display = "block"; senha.value = ""; senha.focus(); return;
+      }
+      var nome = USUARIOS[chave] || u.replace(/\s+/g, " ").replace(/(^|\s)\S/g, function (l) { return l.toUpperCase(); });
+      LS.gravar("usuario", nome);
+      LS.gravar("login", { usuario: chave, nome: nome, em: new Date().toISOString() });
+      document.body.classList.remove("no-login");
+      await carregarArquivos(); telaInicio(); processarFila();
+      toast("Bem-vinda, " + nome + "!");
+    }
+    trocarTela(h("div", { class: "login" },
+      h("img", { class: "login-logo", src: "icones/logo-huwc.png", alt: "Hospital Universitário Walter Cantídio – UFC" }),
+      h("h1", null, "Triagem Nutricional"),
+      h("p", { class: "mudo", style: "margin-top:-6px" }, "Unidade de Nutrição · triagem à beira-leito"),
+      h("form", { class: "cartao login-form", onsubmit: entrar },
+        h("label", { for: "login-usuario" }, "Usuário"), usuario,
+        h("label", { for: "login-senha" }, "Senha"), senha,
+        erro,
+        h("button", { class: "botao largo", type: "submit", id: "botao-entrar" }, "Entrar")),
+      h("div", { class: "aviso info login-demo" },
+        h("b", null, "Acesso de demonstração"), h("br"),
+        "Usuária cadastrada: ", h("b", null, "priscila"), " · senha ", h("b", null, SENHA_DEMO), h("br"),
+        "Outras pessoas: digite seu nome com a mesma senha. Seu nome vai junto com cada triagem gravada."),
+      h("p", { class: "dica", style: "text-align:center" }, "Protótipo acadêmico. Na versão real, o acesso será pelo login institucional da EBSERH.")));
+    usuario.focus();
+  }
+
+  function sair() {
+    LS.apagar("usuario"); LS.apagar("login");
+    E.p = null;
+    telaUsuario();
   }
 
   async function carregarArquivos() {
@@ -261,8 +295,8 @@
             if (!window.confirm("Apagar as triagens desta demonstração e voltar aos 6 pacientes sem triagem?")) return;
             await Dados.recomecar(); await carregarArquivos(); telaInicio(); toast("Demonstração reiniciada.");
           } }, "Recomeçar"))) : null,
-      h("p", { class: "mudo", style: "margin-top:16px" }, "Pendências registradas neste mapa: " + (m.pendencias || 0) + ". Preenchendo como: " + LS.ler("usuario") + " ",
-        h("button", { class: "link", type: "button", onclick: telaUsuario }, "trocar"))
+      h("p", { class: "mudo", style: "margin-top:16px" }, "Pendências registradas neste mapa: " + (m.pendencias || 0) + ". Conectada como: " + LS.ler("usuario") + " · ",
+        h("button", { class: "link", type: "button", onclick: sair }, "Sair"))
     ));
   }
 
