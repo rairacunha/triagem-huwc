@@ -1,0 +1,92 @@
+{
+  "_leia": "Mapa entre os campos do app e as células da aba Nutri. 'linha' é o deslocamento a partir da 1ª linha do bloco do leito. Quem altera este arquivo muda onde o app grava: confira com MAPEAMENTO_PLANILHA.md.",
+  "aba": "Nutri",
+  "celulaData": "M2",
+  "celulaClinica": "L3",
+  "blocos": [10, 20, 30, 40, 50, 69, 79, 89, 99, 109, 128, 138, 148, 158, 168, 187, 197, 207, 217, 227, 246, 256, 266, 276, 286, 305, 315],
+  "colunaLeito": "A",
+
+  "listas": {
+    "tipoPeso": "A2:A6",
+    "risco": "A11:A12",
+    "diagNut": "A16:A19",
+    "classPP": "A23:A24",
+    "suplementacao": "A33:A43",
+    "aceitacao": "A46:A50",
+    "via": "I2:I8",
+    "exameFisico": "I11:I12",
+    "edema": "I16:I17",
+    "evacuacoes": "I23:I24",
+    "tgi": "I28:I29",
+    "mastigacao": "I34:I35",
+    "degluticao": "I43:I44"
+  },
+  "abaListas": "Lista",
+
+  "formulas": [
+    { "key": "imc", "rotulo": "IMC", "linha": 1, "coluna": "G" },
+    { "key": "pp", "rotulo": "%PP", "linha": 3, "coluna": "F" }
+  ],
+
+  "campos": [
+    { "key": "prontuario",   "rotulo": "Prontuário",              "linha": 0, "coluna": "B", "tipo": "texto",  "secao": "identificacao", "obrigatorio": true, "teclado": "numeric" },
+    { "key": "nome",         "rotulo": "Nome completo",           "linha": 0, "coluna": "C", "tipo": "texto",  "secao": "identificacao", "obrigatorio": true },
+    { "key": "admissao",     "rotulo": "Admissão",                "linha": 1, "coluna": "B", "tipo": "data",   "secao": "identificacao", "obrigatorio": true },
+    { "key": "idade",        "rotulo": "Idade (anos)",            "linha": 2, "coluna": "B", "tipo": "numero", "secao": "identificacao", "obrigatorio": true, "calculado": "pela data de nascimento" },
+    { "key": "servico",      "rotulo": "Serviço",                 "linha": 3, "coluna": "B", "tipo": "texto",  "secao": "identificacao" },
+    { "key": "visita",       "rotulo": "Data da triagem / visita","linha": 5, "coluna": "B", "tipo": "data",   "secao": "identificacao", "obrigatorio": true },
+    { "key": "diagnostico",  "rotulo": "Diagnóstico",             "linha": 0, "coluna": "D", "tipo": "textoLongo", "secao": "identificacao", "obrigatorio": true },
+    { "key": "comorbidades", "rotulo": "Comorbidades",            "linha": 6, "coluna": "D", "tipo": "texto",  "secao": "identificacao" },
+
+    { "key": "tipoPeso",     "rotulo": "Tipo de peso",            "linha": 0, "coluna": "E", "tipo": "lista", "lista": "tipoPeso", "secao": "antropometria", "obrigatorio": true },
+    { "key": "peso",         "rotulo": "Peso atual (kg)",         "linha": 1, "coluna": "E", "tipo": "numero", "secao": "antropometria", "obrigatorio": true },
+    { "key": "altura",       "rotulo": "Altura (m)",              "linha": 1, "coluna": "F", "tipo": "numero", "secao": "antropometria", "obrigatorio": true },
+    { "key": "pesoAdm",      "rotulo": "Peso de admissão (kg)",   "linha": 1, "coluna": "H", "tipo": "numero", "secao": "antropometria" },
+    { "key": "pesoHab",      "rotulo": "Peso habitual (kg)",      "linha": 3, "coluna": "E", "tipo": "numero", "secao": "antropometria" },
+    { "key": "classPP",      "rotulo": "Classificação da perda de peso", "linha": 3, "coluna": "G", "tipo": "lista", "lista": "classPP", "secao": "antropometria" },
+    { "key": "aj",           "rotulo": "Altura do joelho – AJ (cm)", "linha": 3, "coluna": "H", "tipo": "numero", "secao": "antropometria" },
+    { "key": "cp",           "rotulo": "Circunf. panturrilha – CP (cm)", "linha": 5, "coluna": "E", "tipo": "numero", "secao": "antropometria" },
+    { "key": "cb",           "rotulo": "Circunf. braço – CB (cm)", "linha": 5, "coluna": "F", "tipo": "numero", "secao": "antropometria" },
+    { "key": "exameFisico",  "rotulo": "Exame físico",            "linha": 7, "coluna": "E", "tipo": "lista", "lista": "exameFisico", "secao": "antropometria" },
+    { "key": "edema",        "rotulo": "Edema",                   "linha": 7, "coluna": "H", "tipo": "lista", "lista": "edema", "secao": "antropometria" },
+
+    { "key": "escoreNRS",    "rotulo": "NRS 2002 (escore)",       "linha": 6, "coluna": "K", "tipo": "texto", "secao": "nrs", "calculado": "pela NRS 2002" },
+    { "key": "triagem",      "rotulo": "Triagem",                 "linha": 6, "coluna": "B", "tipo": "lista", "lista": "risco", "secao": "nrs", "calculado": "pela NRS 2002" },
+    { "key": "reavaliacao",  "rotulo": "Data da reavaliação",     "linha": 4, "coluna": "B", "tipo": "data",  "secao": "nrs", "calculado": "pela NRS 2002" },
+    { "key": "diagNut",      "rotulo": "Diagnóstico nutricional", "linha": 7, "coluna": "B", "tipo": "lista", "lista": "diagNut", "secao": "nrs" },
+
+    { "key": "via",          "rotulo": "Via de alimentação",      "linha": 1, "coluna": "I", "tipo": "lista", "lista": "via", "secao": "dieta", "copa": true },
+    { "key": "consistencia", "rotulo": "Consistência / especificação", "linha": 3, "coluna": "I", "tipo": "texto", "secao": "dieta", "copa": true, "sugestoes": ["LIVRE", "BRANDA", "PASTOSA", "LÍQUIDA PASTOSA", "LÍQUIDA COMPLETA", "LÍQUIDA RESTRITA", "ZERO"] },
+    { "key": "especificacoes","rotulo": "Especificações da dieta", "linha": 5, "coluna": "I", "tipo": "textoLongo", "secao": "dieta", "copa": true },
+    { "key": "desj",         "rotulo": "Desjejum",                "linha": 0, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "lm",           "rotulo": "Lanche da manhã",         "linha": 1, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "alm",          "rotulo": "Almoço",                  "linha": 2, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "lt",           "rotulo": "Lanche da tarde",         "linha": 3, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "jant",         "rotulo": "Jantar",                  "linha": 4, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "ceia",         "rotulo": "Ceia",                    "linha": 5, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "alergia",      "rotulo": "Alergia / intolerância",  "linha": 1, "coluna": "L", "tipo": "texto", "secao": "dieta", "copa": true },
+    { "key": "aversao",      "rotulo": "Aversão / obs. copa",     "linha": 3, "coluna": "L", "tipo": "textoLongo", "secao": "dieta", "copa": true },
+    { "key": "suplementacao","rotulo": "Suplementação",           "linha": 5, "coluna": "G", "tipo": "lista", "lista": "suplementacao", "secao": "dieta" },
+    { "key": "aceitacao",    "rotulo": "Aceitação",               "linha": 5, "coluna": "H", "tipo": "lista", "lista": "aceitacao", "secao": "dieta" },
+
+    { "key": "evacuacoes",   "rotulo": "Evacuações",              "linha": 8, "coluna": "D", "tipo": "lista", "lista": "evacuacoes", "secao": "controles" },
+    { "key": "obsEvac",      "rotulo": "Obs. evacuações",         "linha": 8, "coluna": "G", "tipo": "texto", "secao": "controles" },
+    { "key": "tgi",          "rotulo": "Alteração do TGI",        "linha": 8, "coluna": "J", "tipo": "lista", "lista": "tgi", "secao": "controles" },
+    { "key": "tgiDesc",      "rotulo": "Qual alteração do TGI",   "linha": 8, "coluna": "K", "tipo": "texto", "secao": "controles" },
+    { "key": "mastigacao",   "rotulo": "Mastigação",              "linha": 9, "coluna": "D", "tipo": "lista", "lista": "mastigacao", "secao": "controles" },
+    { "key": "degluticao",   "rotulo": "Deglutição",              "linha": 9, "coluna": "G", "tipo": "lista", "lista": "degluticao", "secao": "controles" },
+    { "key": "exames",       "rotulo": "Exames",                  "linha": 7, "coluna": "K", "tipo": "textoLongo", "secao": "controles" },
+    { "key": "obsNutri",     "rotulo": "Observações nutri",       "linha": 9, "coluna": "J", "tipo": "textoLongo", "secao": "controles" },
+    { "key": "orientAlta",   "rotulo": "Orientação de alta",      "linha": 9, "coluna": "L", "tipo": "texto", "secao": "controles" }
+  ],
+
+  "camposSoNoApp": [
+    { "key": "nascimento",   "rotulo": "Data de nascimento", "tipo": "data", "secao": "identificacao", "obrigatorio": true },
+    { "key": "sexo",         "rotulo": "Sexo", "tipo": "opcoes", "opcoes": ["Feminino", "Masculino"], "secao": "identificacao", "obrigatorio": true },
+    { "key": "metodoPeso",   "rotulo": "Como o peso foi obtido", "tipo": "opcoes", "opcoes": ["Balança (paciente foi até ela)", "Balança levada ao leito", "Estimado", "Referido pelo paciente/acompanhante"], "secao": "antropometria", "obrigatorio": true },
+    { "key": "tipoAltura",   "rotulo": "Tipo de altura", "tipo": "opcoes", "opcoes": ["Atual (aferida)", "Referida", "Estimada"], "secao": "antropometria", "obrigatorio": true }
+  ],
+
+  "abaTriagens": "Triagens NRS",
+  "abaPendencias": "Pendências"
+}
