@@ -202,3 +202,13 @@ input[type=password] {
   width: 100%; min-height: var(--alvo); border: 2px solid var(--borda); border-radius: 12px; padding: 10px 12px; background: #fff;
 }
 input[type=password]:focus { border-color: var(--azul); outline: none; box-shadow: 0 0 0 3px var(--azul-claro); }
+
+/* botão + (adicionar paciente) */
+.fab {
+  position: fixed; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 16;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 22px 0 18px;
+  border: 0; border-radius: 999px; background: var(--vermelho-huwc); color: #fff; font-weight: 800;
+  box-shadow: 0 6px 18px rgba(21, 77, 127, .35); cursor: pointer;
+}
+.fab span[aria-hidden] { font-size: 32px; line-height: 1; margin-top: -3px; }
+.fab:active { transform: translateY(1px); }

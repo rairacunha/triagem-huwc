@@ -352,7 +352,7 @@
       return { ok: true, backup: null };
     },
 
-    buscarNoSistemaHospitalar: function () { return Promise.resolve(null); },
+    buscarNoSistemaHospitalar: function (prontuario) { return raiz.SistemaSimulado ? raiz.SistemaSimulado.buscar(prontuario) : Promise.resolve(null); },
 
     /** Gera o .xlsx preenchido e baixa no aparelho. */
     baixarPlanilha: async function () {

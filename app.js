@@ -158,7 +158,7 @@
     trocarTela(h("div", { class: "login" },
       h("img", { class: "login-logo", src: "icones/logo-huwc.png", alt: "Hospital Universitário Walter Cantídio – UFC" }),
       h("h1", null, "Triagem Nutricional"),
-      h("p", { class: "mudo", style: "margin-top:-6px" }, "Unidade de Nutrição · triagem à beira-leito"),
+      h("p", { class: "mudo", style: "margin-top:-6px" }, "Unidade de Nutrição"),
       h("form", { class: "cartao login-form", onsubmit: entrar },
         h("label", { for: "login-usuario" }, "Usuário"), usuario,
         h("label", { for: "login-senha" }, "Senha"), senha,
@@ -283,9 +283,11 @@
         h("button", { class: "link", type: "button", onclick: mostrarFila }, "Resolver agora")) : null,
       h("h1", { texto: "Buscar paciente" }),
       form,
-      h("p", { class: "dica" }, "Digite o prontuário. Se ele não estiver no mapa, o app procura pelo nome e, se ainda assim não achar, registra em Pendências."),
+      h("p", { class: "dica" }, "Paciente que ainda não está no mapa? Toque em “+ Adicionar paciente”: os dados vêm do sistema do hospital e você escolhe o leito."),
       h("h2", null, "Mapa do dia ", h("button", { class: "link", type: "button", onclick: async function () { await carregarMapa(); if (E.tela === "inicio") telaInicio(); toast("Mapa atualizado com a planilha."); } }, "↻ Atualizar")),
       h("div", { class: "leitos" }, leitos),
+      h("button", { class: "fab", type: "button", id: "botao-adicionar", "aria-label": "Adicionar paciente", title: "Adicionar paciente",
+        onclick: function () { telaAdicionar(); } }, h("span", { "aria-hidden": "true" }, "+"), h("span", { class: "fab-texto" }, "Adicionar paciente")),
       Dados.baixarPlanilha ? h("div", { class: "cartao", style: "margin-top:16px" },
         h("b", null, "Planilha da demonstração"),
         h("p", { class: "mudo", style: "margin:6px 0 10px" }, "Tudo o que você grava fica numa cópia da planilha neste aparelho. Baixe para abrir no Excel e conferir as abas Nutri, Copa, Triagens NRS e Pendências."),
@@ -333,22 +335,106 @@
           } }, "Fazer triagem e registrar em Pendências")));
       }
     }
-    var externo = h("div");
-    // Integração futura com o AGHU (depende da TI): se existir, já traz o nome do paciente.
-    Dados.buscarNoSistemaHospitalar(pront).then(function (pac) {
-      if (!pac || E.tela !== "naoEncontrado") return;
-      if (pac.nome && vazio(nome.value)) nome.value = pac.nome;
-      anexar(externo, h("div", { class: "aviso info" }, "Dados encontrados no sistema do hospital (AGHU): " + (pac.nome || "") + (pac.leito ? " · leito " + pac.leito : "")));
-    }).catch(function () { /* sem integração: segue o fluxo manual */ });
+    var externo = h("div", { class: "cartao" },
+      h("p", { style: "margin-top:0" }, "Paciente novo? Adicione pelo prontuário: os dados vêm do sistema do hospital e você escolhe o leito."),
+      h("button", { class: "botao largo", type: "button", onclick: function () { telaAdicionar(pront); } }, "+ Adicionar este paciente"));
     trocarTela(h("div", null,
       h("button", { class: "link", type: "button", onclick: telaInicio }, "← Voltar ao mapa"),
       h("h1", null, "Prontuário " + pront + " não está no mapa de hoje"),
       externo,
-      h("p", { class: "mudo" }, "Pode ser uma internação recente. Procure pelo nome completo:"),
+      h("p", { class: "mudo" }, "Ou, se ele já estiver no mapa com outro prontuário, procure pelo nome completo:"),
       h("form", { onsubmit: function (ev) { ev.preventDefault(); procurar(); } }, nome, h("p", null),
         h("button", { class: "botao largo", type: "submit" }, "Buscar pelo nome")),
       resultado));
     nome.focus();
+  }
+
+  // ------------------------------------------------------------------ adicionar paciente (botão +)
+  function telaAdicionar(prontInicial) {
+    E.tela = "adicionar";
+    var dados = null; // paciente escolhido: { prontuario, nome, ..., origem }
+    var pront = h("input", { id: "add-prontuario", type: "search", inputmode: "numeric", autocomplete: "off", placeholder: "Nº do prontuário", value: prontInicial || "" });
+    var area = h("div");
+
+    function opcoesLeito(sugerido) {
+      return E.mapa.blocos.map(function (b) {
+        var ocupado = !vazio(b.campos.prontuario) || !vazio(b.campos.nome);
+        return h("option", { value: String(b.s), selected: sugerido && b.leito === sugerido },
+          b.leito + (ocupado ? " – ocupado: " + (b.campos.nome || "pront. " + b.campos.prontuario) : " – vazio"));
+      });
+    }
+
+    function passoLeito() {
+      var leito = h("select", { id: "add-leito" },
+        h("option", { value: "" }, "Escolha o leito onde o paciente está"),
+        opcoesLeito(dados.leito),
+        h("option", { value: "pendencias" }, "Não sei o leito → registrar em Pendências"));
+      anexar(area, h("div", { class: "campo" }, h("label", { for: "add-leito" }, "Leito do paciente"), leito,
+        dados.leito ? h("div", { class: "dica" }, "Leito informado pelo sistema: " + dados.leito + ". Confira e mude se precisar.") : null));
+      anexar(area, h("button", { class: "botao largo", type: "button", id: "add-confirmar", onclick: function () {
+        if (!leito.value) { toast("Escolha o leito do paciente."); leito.focus(); return; }
+        if (leito.value === "pendencias") {
+          return abrirPaciente(null, { pendencia: true, prontuarioDigitado: soDigitos(dados.prontuario), nomeDigitado: dados.nome, novo: dados });
+        }
+        var b = E.mapa.blocos.find(function (x) { return String(x.s) === leito.value; });
+        var ocupado = !vazio(b.campos.prontuario) || !vazio(b.campos.nome);
+        if (ocupado && !window.confirm("O leito " + b.leito + " está com " + (b.campos.nome || "outro paciente") +
+            " no mapa. Substituir? Os dados do paciente anterior neste leito serão apagados ao salvar (o app faz backup antes).")) return;
+        abrirPaciente(b, { novo: dados });
+      } }, "Adicionar e iniciar triagem"));
+    }
+
+    async function buscar(ev) {
+      if (ev) ev.preventDefault();
+      var n = soDigitos(pront.value);
+      area.innerHTML = ""; dados = null;
+      if (!n) { toast("Digite o número do prontuário."); return; }
+      var ja = E.mapa.blocos.find(function (x) { return soDigitos(x.campos.prontuario) === n; });
+      if (ja) {
+        anexar(area, h("div", { class: "aviso info" }, "Este prontuário já está no mapa, no leito " + ja.leito + ". ",
+          h("button", { class: "link", type: "button", onclick: function () { abrirPaciente(ja); } }, "Abrir paciente")));
+        return;
+      }
+      anexar(area, h("p", { class: "mudo" }, "Consultando o sistema do hospital…"));
+      var pac = null;
+      try { pac = await Dados.buscarNoSistemaHospitalar(n); } catch (e) { pac = null; }
+      if (E.tela !== "adicionar") return;
+      area.innerHTML = "";
+      if (pac) {
+        dados = Object.assign({}, pac, { prontuario: n, origem: "sistema" });
+        anexar(area, h("div", { class: "cartao", id: "add-encontrado" },
+          h("div", { class: "aviso ok", style: "margin-top:0" }, "✓ Encontrado no sistema do hospital" + (window.SistemaSimulado ? " (simulado)" : "")),
+          h("p", { style: "margin:6px 0" }, h("b", { style: "font-size:18px" }, pac.nome)),
+          h("p", { class: "mudo", style: "margin:4px 0" }, [
+            "Prontuário " + n,
+            pac.nascimento ? "Nascimento " + dataBR(pac.nascimento) + " (" + C.idade(pac.nascimento) + " anos)" : null,
+            pac.sexo || null,
+            pac.admissao ? "Admissão " + dataBR(pac.admissao) : null
+          ].filter(Boolean).join(" · ")),
+          pac.diagnostico ? h("p", { class: "mudo", style: "margin:4px 0" }, pac.diagnostico) : null));
+        passoLeito();
+      } else {
+        var nome = h("input", { id: "add-nome", autocomplete: "off", autocapitalize: "characters", placeholder: "Nome completo do paciente" });
+        anexar(area, h("div", { class: "aviso alerta" }, "Prontuário " + n + " não encontrado no sistema. Informe o nome completo para continuar."));
+        anexar(area, h("div", { class: "campo" }, h("label", { for: "add-nome" }, "Nome completo"), nome));
+        anexar(area, h("button", { class: "botao secundario largo", type: "button", id: "add-continuar", onclick: function () {
+          var v = nome.value.trim().replace(/\s+/g, " ");
+          if (v.split(" ").length < 2) { toast("Digite o nome completo (nome e sobrenome)."); nome.focus(); return; }
+          dados = { prontuario: n, nome: v.toUpperCase(), origem: "manual" };
+          this.remove();
+          passoLeito();
+        } }, "Continuar"));
+        nome.focus();
+      }
+    }
+
+    trocarTela(h("div", null,
+      h("button", { class: "link", type: "button", onclick: telaInicio }, "← Voltar ao mapa"),
+      h("h1", null, "Adicionar paciente"),
+      h("p", { class: "mudo" }, "Digite o prontuário. Os dados vêm do sistema do hospital; se não houver, basta o nome completo."),
+      h("form", { class: "busca", onsubmit: buscar }, pront, h("button", { class: "botao", type: "submit", id: "add-buscar" }, "Buscar")),
+      area));
+    if (prontInicial) buscar(); else pront.focus();
   }
 
   // ------------------------------------------------------------------ paciente
@@ -360,7 +446,8 @@
     op = op || {};
     var base = {};
     CFG.campos.forEach(function (c) { base[c.key] = bloco ? bloco.campos[c.key] : null; });
-    var pront = soDigitos(base.prontuario) || op.prontuarioDigitado;
+    var novo = op.novo || null;
+    var pront = novo ? soDigitos(novo.prontuario) : (soDigitos(base.prontuario) || op.prontuarioDigitado);
     var extrasBase = copia((E.mapa.triagens || {})[pront] || {});
     ["q1", "q2", "q3", "q4", "q5", "sk1", "sk2", "sk3", "sk4"].forEach(function (q) {
       if (extrasBase[q] === "Sim") extrasBase[q] = true; else if (extrasBase[q] === "Não") extrasBase[q] = false;
@@ -371,6 +458,17 @@
       passo: 0, prontuarioEsperado: bloco ? base.prontuario : null, atualizadosPelaPlanilha: {}
     };
     if (extrasBase.q1 === true || extrasBase.q1 === false) p.extras._q1Manual = true; // já respondida antes
+    if (novo) {
+      // paciente novo neste leito: limpa o que era do paciente anterior (se houver) e usa os dados do sistema
+      CFG.campos.forEach(function (c) { if (c.key !== "tipoPeso" && !c.formula) p.form[c.key] = null; });
+      p.novoPaciente = true;
+      p.form.prontuario = soDigitos(novo.prontuario);
+      p.form.nome = novo.nome;
+      ["admissao", "servico", "diagnostico"].forEach(function (k) { if (novo[k]) p.form[k] = novo[k]; });
+      if (novo.nascimento) p.extras.nascimento = novo.nascimento;
+      if (novo.sexo) p.extras.sexo = novo.sexo;
+      p.origemDados = novo.origem;
+    }
     if (vazio(p.form.prontuario) && op.prontuarioDigitado) p.form.prontuario = op.prontuarioDigitado;
     if (vazio(p.form.nome) && op.nomeDigitado) p.form.nome = op.nomeDigitado;
     if (vazio(p.form.visita)) p.form.visita = hojeISO();
@@ -418,7 +516,7 @@
     }
     // Primeiro peso: na 1ª visita, o peso atual vira o "peso de admissão" (H s+1) e fica guardado.
     // Nas visitas seguintes ele não muda e serve de comparação.
-    p.segundaVisita = !vazio(p.base.pesoAdm);
+    p.segundaVisita = !p.novoPaciente && !vazio(p.base.pesoAdm);
     if (!p.segundaVisita && !x._pesoAdmManual) f.pesoAdm = vazio(f.peso) ? null : f.peso;
     var imc = C.imc(f.peso, f.altura);
     var pp = C.percPerdaPesoPlanilha(f.pesoHab, f.peso);

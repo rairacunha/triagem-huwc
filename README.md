@@ -24,6 +24,8 @@ Trabalho da disciplina *Métodos e Sistema de Trabalho*, Engenharia de Produçã
 | 1000007 | GABRIEL TESTE CRIANCA | criança: STRONGkids |
 | 1000006 | (não está no mapa) | vai para a aba Pendências |
 
+**Botão ＋ (adicionar paciente):** os dados viriam do sistema do hospital (AGHU). Na demonstração, ele é **simulado** com 3 prontuários fictícios: **2000001** (adulta, 78 anos), **2000002** (adulto) e **2000003** (criança). Qualquer outro número cai em "não encontrado no sistema" e pede só o nome completo. Depois é só escolher o leito onde o paciente está.
+
 4. Preencha as etapas e toque em **Salvar na planilha**.
 5. Na tela inicial, **⬇ Baixar planilha** gera o `.xlsx` preenchido: abra no Excel e veja as abas *Nutri*, *Copa*, *Triagens NRS* e *Pendências*. **Recomeçar** volta ao início.
 
