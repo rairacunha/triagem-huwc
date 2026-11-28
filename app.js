@@ -560,7 +560,9 @@
     var cab = h("div", { class: "cab-paciente" },
       h("button", { class: "link", type: "button", onclick: function () { salvarRascunho(); telaInicio(); }, "aria-label": "Voltar ao mapa" }, "← Mapa"),
       h("div", { class: "titulo" }, h("strong", null, titulo),
-        h("span", { class: "mudo" }, (p.pendencia ? "Será gravado na aba Pendências" : "Leito " + p.leito) + (p.form.prontuario ? " · Pront. " + p.form.prontuario : ""))));
+        h("span", { class: "mudo" }, (p.pendencia ? "Será gravado na aba Pendências" : "Leito " + p.leito) + (p.form.prontuario ? " · Pront. " + p.form.prontuario : ""))),
+      !p.pendencia && p.s && Dados.evolucao ? h("button", { class: "botao secundario botao-evolucao", type: "button", id: "botao-evolucao",
+        onclick: function () { salvarRascunho(); telaEvolucao(); } }, "Evolução") : null);
     var passos = h("nav", { class: "passos", "aria-label": "Etapas" }, PASSOS.map(function (ps, i) {
       return h("button", { class: "passo" + (i === p.passo ? " atual" : ""), type: "button", "aria-current": i === p.passo ? "step" : null,
         onclick: function () { p.passo = i; salvarRascunho(); renderPaciente(); window.scrollTo(0, 0); } },
@@ -593,6 +595,60 @@
         n.risco === true ? "risco" : n.risco === false ? "ok" : "pendente"),
       ind("Reavaliar", p.form.reavaliacao && n.resultado ? dataBR(p.form.reavaliacao).slice(0, 5) : "pendente", n.resultado ? "" : "pendente")
     ]);
+  }
+
+  // ------------------------------------------------------------------ evolução (texto para o AGHU)
+  async function telaEvolucao() {
+    var p = E.p; if (!p || !p.s) return;
+    E.tela = "evolucao";
+    var corpo = h("div", null, h("p", { class: "mudo" }, "Carregando a evolução…"));
+    var pendentes = Object.keys(alteracoes()).length;
+    trocarTela(h("div", null,
+      h("div", { class: "cab-paciente" },
+        h("button", { class: "link", type: "button", onclick: function () { E.tela = "paciente"; renderPaciente(); window.scrollTo(0, 0); } }, "← Ficha"),
+        h("div", { class: "titulo" }, h("strong", null, "Evolução nutricional"), h("span", { class: "mudo" }, (p.form.nome || "") + " · Leito " + p.leito))),
+      pendentes ? h("div", { class: "aviso alerta" }, "Há " + pendentes + " alteração(ões) ainda não salva(s) na ficha. A evolução mostra o que está salvo na planilha.") : null,
+      corpo));
+    window.scrollTo(0, 0);
+    var r;
+    try { r = await Dados.evolucao(E.arquivo, p.s); }
+    catch (e) { corpo.innerHTML = ""; anexar(corpo, h("div", { class: "aviso risco" }, e.message || "Não foi possível ler a evolução.")); return; }
+    if (E.tela !== "evolucao") return;
+    var linhas = r.linhas.filter(function (l) { return l.rotulo || l.valores.some(Boolean); });
+    // une os valores da linha: unidade fica junto do número; dois valores de texto são separados por " – "
+    function juntar(vals) {
+      return vals.filter(Boolean).reduce(function (acc, v) {
+        if (!acc) return v;
+        return /^(kg|m|cm|kg\/m²|%)$/i.test(v) ? acc + " " + v : acc + " – " + v;
+      }, "");
+    }
+    var texto = linhas.map(function (l) {
+      var v = juntar(l.valores);
+      return (l.rotulo + (v ? " " + v : "")).trim();
+    }).join("\n");
+    var lista = h("div", { class: "cartao evolucao", id: "evolucao-texto" }, linhas.map(function (l) {
+      var titulo = /^#/.test(l.rotulo) && !l.valores.some(Boolean);
+      var v = juntar(l.valores);
+      return h("div", { class: "evo-linha" + (titulo ? " evo-titulo" : "") },
+        h("span", { class: "evo-rotulo" }, l.rotulo.replace(/^#\s*/, "")),
+        v ? h("span", { class: "evo-valor" }, v) : null);
+    }));
+    corpo.innerHTML = "";
+    anexar(corpo, [
+      h("div", { class: "busca", style: "margin:6px 0 4px" },
+        h("button", { class: "botao largo", type: "button", id: "copiar-evolucao", onclick: function () { copiarTexto(texto); } }, "Copiar texto para o AGHU")),
+      h("p", { class: "dica" }, "Texto da aba " + r.aba + " da planilha, com os dados salvos. Campos vazios aparecem em branco."),
+      lista]);
+  }
+
+  function copiarTexto(t) {
+    function ok() { toast("Evolução copiada. Cole no AGHU."); }
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, copiaAntiga); } else copiaAntiga();
+    function copiaAntiga() {
+      var ta = h("textarea", { style: "position:fixed;left:-9999px;top:0" }); ta.value = t; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast("Não foi possível copiar automaticamente: selecione o texto e copie."); }
+      ta.remove();
+    }
   }
 
   // ------------------------------------------------------------------ componentes de campo
@@ -858,9 +914,14 @@
             h("option", { value: "" }, "Não sei / não está no mapa"),
             E.mapa.blocos.map(function (b) { return h("option", { value: b.leito, selected: p.leitoInformado === b.leito }, b.leito); })));
       }
+      var obsF = observacoesFaltando();
+      var rotObs = obsF.map(function (c) { return c.rotulo; });
+      listaFalta = listaFalta.filter(function (r) { return rotObs.indexOf(r) < 0; }); // já estão no aviso vermelho
       return [
+        obsF.length ? h("div", { class: "aviso risco", id: "obs-obrigatorias" }, h("b", null, "Obrigatório para salvar: "),
+          obsF.map(function (c) { return c.rotulo; }).join("; ") + ". Escreva a observação ou toque em “Sem observação”.") : null,
         listaFalta.length ? h("div", { class: "aviso alerta" }, h("b", null, "Pendente (" + listaFalta.length + "): "), listaFalta.join("; ") + ". Você pode salvar assim mesmo e completar depois.")
-          : h("div", { class: "aviso ok" }, "Todos os campos obrigatórios estão preenchidos."),
+          : (obsF.length ? null : h("div", { class: "aviso ok" }, "Todos os campos obrigatórios estão preenchidos.")),
         leitoInf,
         h("h2", null, p.pendencia ? "O que será registrado em Pendências" : "O que vai mudar na planilha (" + chaves.length + ")"),
         chaves.length ? h("ul", { class: "mudancas" }, chaves.map(function (k) {
@@ -949,8 +1010,22 @@
   }
 
   // ------------------------------------------------------------------ salvar / fila
+  /** Observações sem texto e sem "Sem observação" (impedem salvar). */
+  function observacoesFaltando() {
+    return CFG.campos.filter(function (c) { return c.semObservacao && vazio(E.p.form[c.key]); });
+  }
+
   async function salvar() {
     var p = E.p, botao = $("#botao-salvar");
+    var obs = observacoesFaltando();
+    if (obs.length) {
+      var primeiro = obs[0], idx = PASSOS.findIndex(function (ps) { return ps.id === primeiro.secao; });
+      p.passo = idx >= 0 ? idx : p.passo; salvarRascunho(); renderPaciente();
+      var el = document.getElementById("f-" + primeiro.key);
+      if (el) { el.scrollIntoView({ block: "center" }); el.focus(); }
+      toast("Preencha “" + primeiro.rotulo + "” ou toque em “Sem observação”.", 4500);
+      return;
+    }
     var triagem = dadosTriagem(), item;
     if (p.pendencia) {
       if (vazio(p.form.prontuario) || vazio(p.form.nome)) { toast("Para Pendências, informe prontuário e nome completo."); p.passo = 0; renderPaciente(); return; }

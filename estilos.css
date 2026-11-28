@@ -220,3 +220,13 @@ input[type=password]:focus { border-color: var(--azul); outline: none; box-shado
 .erro-data { color: var(--risco); font-size: 14px; font-weight: 600; margin-top: 4px; min-height: 0; }
 .erro-data:empty { display: none; }
 textarea:disabled, input:disabled { background: #EDF1F5; color: var(--texto-2); }
+
+/* evolução */
+.botao-evolucao { min-height: 44px; padding: 0 14px; font-size: 15px; flex: none; }
+.evolucao { padding: 6px 14px; }
+.evo-linha { display: grid; grid-template-columns: minmax(120px, 44%) 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--borda); font-size: 15px; }
+.evo-linha:last-child { border-bottom: 0; }
+.evo-rotulo { color: var(--texto-2); font-weight: 600; }
+.evo-valor { font-weight: 600; word-break: break-word; }
+.evo-titulo { grid-template-columns: 1fr; border-bottom: 2px solid var(--azul); padding-top: 14px; }
+.evo-titulo .evo-rotulo { color: var(--azul); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; }

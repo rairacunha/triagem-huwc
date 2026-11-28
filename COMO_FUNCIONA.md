@@ -30,7 +30,8 @@ index.html  →  carrega os scripts nesta ordem:
 - **Rascunho e fila:** guarda o que foi digitado no celular (`salvarRascunho()`) e reenvia depois o que não conseguiu gravar (`processarFila()`).
 - **Conflito:** `resolverConflitos()` abre a janela "a planilha mudou enquanto você preenchia".
 - **Datas:** `campoData()` cria o campo com máscara dd/mm/aaaa e o botão de calendário; `validarData()` confere a data.
-- **Observações:** campos com `"semObservacao": true` no `mapeamento.json` ganham o botão "Sem observação".
+- **Observações:** campos com `"semObservacao": true` no `mapeamento.json` ganham o botão "Sem observação"; `observacoesFaltando()` impede salvar enquanto alguma estiver vazia.
+- **Evolução:** `telaEvolucao()` mostra o texto da aba de evolução do leito e o botão "Copiar texto para o AGHU" (`copiarTexto()`).
 
 ## `calculos.js`: as regras clínicas
 
@@ -53,6 +54,7 @@ No GitHub Pages não existe servidor. Este arquivo abre a `planilha-modelo.xlsx`
 - Lê as abas e as células (`lerAba()`).
 - Grava **célula por célula** (`gravarCelulas()`), sempre mantendo o estilo da célula. Se a célula tiver fórmula, ele **recusa** a gravação.
 - Cria e preenche as abas **Triagens NRS** e **Pendências** (`acrescentarLinha()`).
+- Monta o texto da evolução (`evolucao()`): acha a aba (951…977) do leito, troca cada `=Nutri!X` pelo valor atual e calcula IMC e %PP.
 - Guarda a planilha no próprio celular (`persistir()`), gera o arquivo do botão **⬇ Baixar planilha** (`baixarPlanilha()`) e volta ao início com **Recomeçar** (`recomecar()`).
 
 Ele oferece ao `app.js` sempre as mesmas funções: `arquivos`, `mapa`, `salvar`, `pendencia` e `buscarNoSistemaHospitalar`. A versão do notebook usa outro arquivo (`dados.js`, que fala com um servidor Python), e a versão real vai usar um que fale com o Microsoft 365. **Só esta peça muda**; as telas continuam iguais.

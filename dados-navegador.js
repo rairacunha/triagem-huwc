@@ -352,6 +352,49 @@
       return { ok: true, backup: null };
     },
 
+    /** Texto da aba de evolução do leito (951…977), com os valores atuais da Nutri. */
+    evolucao: async function (arquivo, s) {
+      await garantir();
+      var alvo = "Nutri!C" + s, aba = null;
+      var nomes = Object.keys(abas).filter(function (a) { return /^\d+$/.test(a); });
+      for (var i = 0; i < nomes.length && !aba; i++) {
+        var cel = await lerAba(nomes[i]);
+        if (Object.keys(cel).some(function (e) { return (cel[e].f || "").replace(/\$/g, "") === alvo; })) aba = nomes[i];
+      }
+      if (!aba) throw new ErroApi(404, { erro: "Este leito não tem aba de evolução na planilha." });
+      var nutri = await lerAba(cfg.aba), evo = await lerAba(aba), porLinha = {};
+      function valorNutri(endr, prof) {
+        var d = nutri[endr];
+        if (!d) return null;
+        if (!d.f) return d.v;
+        if (prof > 3) return null;
+        var faltou = false;
+        var conta = d.f.replace(/[A-Z]+\d+/g, function (r) {
+          var v = valorNutri(r, prof + 1);
+          if (typeof v !== "number") { faltou = true; return "0"; }
+          return "(" + v + ")";
+        });
+        if (faltou || !/^[0-9.+\-*/() eE]+$/.test(conta)) return null;
+        try { var x = Function('"use strict"; return (' + conta + ");")(); return isFinite(x) ? x : null; } catch (e) { return null; }
+      }
+      function fmt(v) {
+        if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return "";
+        if (typeof v === "boolean") return v ? "Sim" : "Não";
+        if (typeof v === "number") return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",");
+        return String(v).trim();
+      }
+      Object.keys(evo).forEach(function (e) {
+        var sp = separar(e), f = (evo[e].f || "").replace(/\$/g, ""), m = /^Nutri!([A-Z]+\d+)$/.exec(f);
+        var v = m ? valorNutri(m[1], 0) : (f ? null : evo[e].v);
+        (porLinha[sp[1]] = porLinha[sp[1]] || {})[colNum(sp[0])] = v;
+      });
+      var linhas = Object.keys(porLinha).map(Number).sort(function (a, b) { return a - b; }).map(function (l) {
+        var cols = porLinha[l], ks = Object.keys(cols).map(Number).sort(function (a, b) { return a - b; });
+        return { linha: l, rotulo: fmt(cols[1]), valores: ks.filter(function (k) { return k !== 1; }).map(function (k) { return fmt(cols[k]); }) };
+      });
+      return { aba: aba, linhas: linhas };
+    },
+
     buscarNoSistemaHospitalar: function (prontuario) { return raiz.SistemaSimulado ? raiz.SistemaSimulado.buscar(prontuario) : Promise.resolve(null); },
 
     /** Gera o .xlsx preenchido e baixa no aparelho. */
