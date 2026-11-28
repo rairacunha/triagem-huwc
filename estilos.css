@@ -212,3 +212,11 @@ input[type=password]:focus { border-color: var(--azul); outline: none; box-shado
 }
 .fab span[aria-hidden] { font-size: 32px; line-height: 1; margin-top: -3px; }
 .fab:active { transform: translateY(1px); }
+
+/* campo de data com máscara */
+.campo-data { position: relative; }
+.campo-data .botao-icone { min-width: var(--alvo); padding: 0 12px; font-size: 20px; }
+.data-nativa { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.erro-data { color: var(--risco); font-size: 14px; font-weight: 600; margin-top: 4px; min-height: 0; }
+.erro-data:empty { display: none; }
+textarea:disabled, input:disabled { background: #EDF1F5; color: var(--texto-2); }

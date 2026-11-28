@@ -65,18 +65,18 @@
     { "key": "jant",         "rotulo": "Jantar",                  "linha": 4, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
     { "key": "ceia",         "rotulo": "Ceia",                    "linha": 5, "coluna": "K", "tipo": "texto", "secao": "dieta", "copa": true },
     { "key": "alergia",      "rotulo": "Alergia / intolerância",  "linha": 1, "coluna": "L", "tipo": "texto", "secao": "dieta", "copa": true },
-    { "key": "aversao",      "rotulo": "Aversão / obs. copa",     "linha": 3, "coluna": "L", "tipo": "textoLongo", "secao": "dieta", "copa": true },
+    { "key": "aversao",      "rotulo": "Aversão / obs. copa",     "linha": 3, "coluna": "L", "tipo": "textoLongo", "secao": "dieta", "copa": true, "obrigatorio": true, "semObservacao": true },
     { "key": "suplementacao","rotulo": "Suplementação",           "linha": 5, "coluna": "G", "tipo": "lista", "lista": "suplementacao", "secao": "dieta" },
     { "key": "aceitacao",    "rotulo": "Aceitação",               "linha": 5, "coluna": "H", "tipo": "lista", "lista": "aceitacao", "secao": "dieta" },
 
     { "key": "evacuacoes",   "rotulo": "Evacuações",              "linha": 8, "coluna": "D", "tipo": "lista", "lista": "evacuacoes", "secao": "controles" },
-    { "key": "obsEvac",      "rotulo": "Obs. evacuações",         "linha": 8, "coluna": "G", "tipo": "texto", "secao": "controles" },
+    { "key": "obsEvac",      "rotulo": "Obs. evacuações",         "linha": 8, "coluna": "G", "tipo": "texto", "secao": "controles", "obrigatorio": true, "semObservacao": true },
     { "key": "tgi",          "rotulo": "Alteração do TGI",        "linha": 8, "coluna": "J", "tipo": "lista", "lista": "tgi", "secao": "controles" },
     { "key": "tgiDesc",      "rotulo": "Qual alteração do TGI",   "linha": 8, "coluna": "K", "tipo": "texto", "secao": "controles" },
     { "key": "mastigacao",   "rotulo": "Mastigação",              "linha": 9, "coluna": "D", "tipo": "lista", "lista": "mastigacao", "secao": "controles" },
     { "key": "degluticao",   "rotulo": "Deglutição",              "linha": 9, "coluna": "G", "tipo": "lista", "lista": "degluticao", "secao": "controles" },
     { "key": "exames",       "rotulo": "Exames",                  "linha": 7, "coluna": "K", "tipo": "textoLongo", "secao": "controles" },
-    { "key": "obsNutri",     "rotulo": "Observações nutri",       "linha": 9, "coluna": "J", "tipo": "textoLongo", "secao": "controles" },
+    { "key": "obsNutri",     "rotulo": "Observações nutri",       "linha": 9, "coluna": "J", "tipo": "textoLongo", "secao": "controles", "obrigatorio": true, "semObservacao": true },
     { "key": "orientAlta",   "rotulo": "Orientação de alta",      "linha": 9, "coluna": "L", "tipo": "texto", "secao": "controles" }
   ],
 

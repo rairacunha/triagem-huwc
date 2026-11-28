@@ -599,7 +599,7 @@
   function rotulo(c, extra) {
     var p = E.p, alterado = c && CFG.campos.indexOf(c) >= 0 && !iguais(p.form[c.key], p.base[c.key]);
     return [c.rotulo, c.obrigatorio ? h("span", { class: "obrig", "aria-label": "obrigatório" }, "*") : null,
-      c.copa ? h("span", { class: "tag copa" }, "vai p/ copa") : null,
+      c.copa ? h("span", { class: "tag copa" }, "Campo salvo em copa") : null,
       alterado ? h("span", { class: "tag alterado" }, "alterado") : null,
       p.atualizadosPelaPlanilha[c.key] ? h("span", { class: "tag planilha" }, "veio da planilha") : null,
       extra || null];
@@ -622,9 +622,7 @@
       controle = h("textarea", { id: id, rows: 3, oninput: function (ev) { definir(key, ev.target.value, true); } });
       controle.value = v || "";
     } else if (c.tipo === "data") {
-      controle = h("div", { class: "busca" },
-        h("input", { id: id, type: "date", value: v || "", onchange: function (ev) { definir(key, ev.target.value || null); } }),
-        h("button", { class: "botao secundario", type: "button", onclick: function () { definir(key, hojeISO()); } }, "Hoje"));
+      controle = campoData(key, id, v);
     } else {
       var attrs = { id: id, type: "text", autocomplete: "off", value: v === null || v === undefined ? "" : String(v).replace(".", c.tipo === "numero" ? "," : ".") };
       if (c.tipo === "numero") { attrs.inputmode = "decimal"; attrs.value = v === null || v === undefined ? "" : String(v).replace(".", ","); }
@@ -640,10 +638,78 @@
       };
       controle = h("input", attrs);
     }
+    if (c.semObservacao) {
+      // Campos de observação: obrigatórios, com a opção "Sem observação"
+      var semObs = v === SEM_OBS;
+      if (semObs) { controle.disabled = true; controle.value = ""; controle.placeholder = "Marcado como “Sem observação”"; }
+      controle = [h("div", { class: "chips", style: "margin-bottom:8px" },
+        h("button", { class: "chip mini", type: "button", id: id + "-semobs", "aria-pressed": String(semObs),
+          onclick: function () { definir(key, semObs ? null : SEM_OBS); } }, "Sem observação")), controle];
+    }
     var sug = c.sugestoes ? h("div", { class: "chips", style: "margin-top:8px" }, c.sugestoes.map(function (s) {
       return h("button", { class: "chip mini", type: "button", "aria-pressed": String(v === s), onclick: function () { definir(key, s); } }, s);
     })) : null;
     return h("div", { class: "campo" }, h("label", { for: id }, rotulo(c, op.tag)), controle, sug, op.dica ? h("div", { class: "dica" }, op.dica) : null);
+  }
+
+  var SEM_OBS = "Sem observação";
+
+  /** dd/mm/aaaa (8 dígitos) → { valor: "aaaa-mm-dd" } ou { erro } */
+  function validarData(digitos, key) {
+    var d = +digitos.slice(0, 2), m = +digitos.slice(2, 4), a = +digitos.slice(4, 8);
+    if (a < 1900 || a > 2100) return { erro: "Ano fora do intervalo (1900 a 2100). Use dd/mm/aaaa." };
+    var dt = new Date(Date.UTC(a, m - 1, d));
+    if (m < 1 || m > 12 || dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return { erro: "Data inválida. Use dd/mm/aaaa." };
+    var iso = dt.toISOString().slice(0, 10);
+    if ((key === "nascimento" || key === "admissao") && iso > hojeISO()) return { erro: "Esta data não pode ser no futuro." };
+    return { valor: iso };
+  }
+
+  /**
+   * Campo de data com máscara dd/mm/aaaa (teclado numérico) + botão de calendário.
+   * Só grava quando a data está completa e válida, e NÃO redesenha a tela durante a
+   * digitação (era isso que fazia o cursor pular para o próximo campo no meio do ano).
+   */
+  function campoData(key, id, v) {
+    var txt = h("input", { id: id, type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "dd/mm/aaaa",
+      maxlength: "10", value: v ? dataBR(v) : "", "aria-describedby": id + "-erro" });
+    var erro = h("div", { class: "erro-data", id: id + "-erro", role: "alert" });
+    var nativo = h("input", { type: "date", class: "data-nativa", tabindex: "-1", "aria-hidden": "true", value: v || "" });
+    function gravar(iso) { erro.textContent = ""; definir(key, iso, true); aposMudarData(key); }
+    txt.addEventListener("input", function () {
+      var d = txt.value.replace(/\D/g, "").slice(0, 8);
+      txt.value = d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
+      if (!d.length) return gravar(null);
+      if (d.length < 8) { erro.textContent = ""; return; }
+      var r = validarData(d, key);
+      if (r.erro) { erro.textContent = r.erro; return; }
+      gravar(r.valor);
+    });
+    txt.addEventListener("blur", function () {
+      var d = txt.value.replace(/\D/g, "");
+      if (d.length > 0 && d.length < 8) { erro.textContent = "Data incompleta: digite dd/mm/aaaa."; definir(key, null, true); aposMudarData(key); }
+    });
+    nativo.addEventListener("change", function () { txt.value = nativo.value ? dataBR(nativo.value) : ""; gravar(nativo.value || null); });
+    var cal = h("button", { class: "botao secundario botao-icone", type: "button", "aria-label": "Abrir calendário", title: "Abrir calendário",
+      onclick: function () {
+        nativo.value = valor(key) || "";
+        try { nativo.showPicker(); } catch (e) { nativo.focus(); nativo.click(); }
+      } });
+    cal.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">' +
+      '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2" stroke-width="2"/></svg>';
+    var hoje = h("button", { class: "botao secundario", type: "button", onclick: function () { txt.value = dataBR(hojeISO()); gravar(hojeISO()); } }, "Hoje");
+    return [h("div", { class: "busca campo-data" }, txt, cal, key === "nascimento" ? null : hoje, nativo), erro];
+  }
+
+  /** Atualiza o que depende da data sem redesenhar a tela (idade, reavaliação). */
+  function aposMudarData(key) {
+    if (key === "nascimento") {
+      var id = document.getElementById("f-idade");
+      if (id && document.activeElement !== id) {
+        id.value = E.p.form.idade === null || E.p.form.idade === undefined ? "" : String(E.p.form.idade);
+        id.readOnly = !vazio(E.p.extras.nascimento);
+      }
+    }
   }
 
   function simNao(q) {
@@ -770,7 +836,7 @@
     },
     dieta: function () {
       return [
-        h("div", { class: "aviso info" }, "Os campos marcados “vai p/ copa” aparecem no mapa das copeiras assim que a planilha é salva."),
+        h("div", { class: "aviso info" }, "Os campos marcados “Campo salvo em copa” aparecem no mapa das copeiras assim que a planilha é salva."),
         campo("via"), campo("consistencia"), campo("especificacoes"),
         h("h2", null, "Refeições"), campo("desj"), campo("lm"), campo("alm"), campo("lt"), campo("jant"), campo("ceia"),
         h("h2", null, "Restrições"), campo("alergia"), campo("aversao"),

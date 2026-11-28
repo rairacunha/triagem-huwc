@@ -29,6 +29,8 @@ index.html  →  carrega os scripts nesta ordem:
 - **Salvar:** `salvar()` monta a lista do que mudou e manda para o `dados-navegador.js`.
 - **Rascunho e fila:** guarda o que foi digitado no celular (`salvarRascunho()`) e reenvia depois o que não conseguiu gravar (`processarFila()`).
 - **Conflito:** `resolverConflitos()` abre a janela "a planilha mudou enquanto você preenchia".
+- **Datas:** `campoData()` cria o campo com máscara dd/mm/aaaa e o botão de calendário; `validarData()` confere a data.
+- **Observações:** campos com `"semObservacao": true` no `mapeamento.json` ganham o botão "Sem observação".
 
 ## `calculos.js`: as regras clínicas
 
