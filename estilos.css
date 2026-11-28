@@ -230,3 +230,20 @@ textarea:disabled, input:disabled { background: #EDF1F5; color: var(--texto-2); 
 .evo-valor { font-weight: 600; word-break: break-word; }
 .evo-titulo { grid-template-columns: 1fr; border-bottom: 2px solid var(--azul); padding-top: 14px; }
 .evo-titulo .evo-rotulo { color: var(--azul); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; }
+
+/* abas da tela inicial e lista de visitas */
+.abas-inicio { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--azul); margin: 6px 0 14px; }
+.aba-inicio { min-height: 50px; border: 0; background: #fff; color: var(--azul); font-weight: 800; cursor: pointer; font-size: 16px; }
+.aba-inicio.atual { background: var(--azul); color: #fff; }
+.contador { display: inline-block; min-width: 26px; padding: 1px 7px; margin-left: 4px; background: var(--vermelho-huwc); color: #fff; font-size: 14px; }
+.contador.zero { background: var(--ok); }
+.visitas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.visita { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left;
+  background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--azul); padding: 12px; cursor: pointer; min-height: 72px; }
+.visita.visita-risco { border-left-color: var(--risco); }
+.visita-ordem { font-size: 28px; font-weight: 800; color: var(--azul); text-align: center; }
+.visita-risco .visita-ordem { color: var(--risco); }
+.visita-info { min-width: 0; display: grid; gap: 2px; }
+.visita-nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visita-motivo { font-size: 14px; font-weight: 600; color: var(--texto-2); }
+.visita-motivo.atrasada { color: var(--risco); }

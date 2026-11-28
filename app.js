@@ -253,6 +253,8 @@
 
     var aguardando = {};
     fila.forEach(function (f) { if (f.s) aguardando[f.s] = true; });
+    var visitas = C.ordemVisitas(m.blocos, hojeISO());
+    var aba = LS.ler("abaInicio", "mapa");
 
     var leitos = m.blocos.map(function (b) {
       var c = b.campos, ocupado = !vazio(c.prontuario) || !vazio(c.nome);
@@ -281,11 +283,13 @@
       m.bloqueio ? h("div", { class: "aviso alerta" }, "🔒 " + m.bloqueio) : null,
       conflitos.length ? h("div", { class: "aviso risco" }, conflitos.length + " triagem(ns) precisam de decisão porque a planilha foi alterada por outra pessoa. ",
         h("button", { class: "link", type: "button", onclick: mostrarFila }, "Resolver agora")) : null,
-      h("h1", { texto: "Buscar paciente" }),
-      form,
-      h("p", { class: "dica" }, "Paciente que ainda não está no mapa? Toque em “+ Adicionar paciente”: os dados vêm do sistema do hospital e você escolhe o leito."),
-      h("h2", null, "Mapa do dia ", h("button", { class: "link", type: "button", onclick: async function () { await carregarMapa(); if (E.tela === "inicio") telaInicio(); toast("Mapa atualizado com a planilha."); } }, "↻ Atualizar")),
-      h("div", { class: "leitos" }, leitos),
+      abasInicio(visitas),
+      aba === "visitas" ? listaVisitas(visitas) : [
+        h("h1", { texto: "Buscar paciente" }),
+        form,
+        h("p", { class: "dica" }, "Paciente que ainda não está no mapa? Toque em “+ Adicionar paciente”: os dados vêm do sistema do hospital e você escolhe o leito."),
+        h("h2", null, "Mapa do dia ", botaoAtualizar()),
+        h("div", { class: "leitos" }, leitos)],
       h("button", { class: "fab", type: "button", id: "botao-adicionar", "aria-label": "Adicionar paciente", title: "Adicionar paciente",
         onclick: function () { telaAdicionar(); } }, h("span", { "aria-hidden": "true" }, "+"), h("span", { class: "fab-texto" }, "Adicionar paciente")),
       Dados.baixarPlanilha ? h("div", { class: "cartao", style: "margin-top:16px" },
@@ -300,6 +304,42 @@
       h("p", { class: "mudo", style: "margin-top:16px" }, "Pendências registradas neste mapa: " + (m.pendencias || 0) + ". Conectada como: " + LS.ler("usuario") + " · ",
         h("button", { class: "link", type: "button", onclick: sair }, "Sair"))
     ));
+  }
+
+  function botaoAtualizar() {
+    return h("button", { class: "link", type: "button", onclick: async function () {
+      await carregarMapa(); if (E.tela === "inicio") telaInicio(); toast("Mapa atualizado com a planilha.");
+    } }, "↻ Atualizar");
+  }
+
+  function abasInicio(visitas) {
+    var aba = LS.ler("abaInicio", "mapa");
+    function botao(id, texto) {
+      return h("button", { class: "aba-inicio" + (aba === id ? " atual" : ""), type: "button", id: "aba-" + id, role: "tab",
+        "aria-selected": String(aba === id), onclick: function () { LS.gravar("abaInicio", id); telaInicio(); window.scrollTo(0, 0); } }, texto);
+    }
+    return h("div", { class: "abas-inicio", role: "tablist" },
+      botao("mapa", "Mapa do dia"),
+      botao("visitas", ["Visitas de hoje ", h("span", { class: "contador" + (visitas.length ? "" : " zero") }, String(visitas.length))]));
+  }
+
+  /** Visitas do dia, na ordem sugerida (ver Calculos.ordemVisitas). */
+  function listaVisitas(visitas) {
+    var cab = [h("h1", { style: "margin-bottom:4px" }, "Visitas de hoje"),
+      h("p", { class: "dica", style: "margin-top:0" }, "Ordem sugerida: 1º sem triagem (prazo de 24–72 h) · 2º em risco, maior escore primeiro · 3º sem risco. Ao salvar a triagem de hoje, o paciente sai da lista. ", botaoAtualizar())];
+    if (!visitas.length) return [cab, h("div", { class: "aviso ok", id: "visitas-vazia" }, "✓ Nenhuma visita pendente hoje. Todos os pacientes do mapa estão em dia.")];
+    return [cab, h("ol", { class: "visitas", id: "lista-visitas" }, visitas.map(function (v) {
+      var b = E.mapa.blocos.find(function (x) { return x.s === v.s; });
+      var selo = v.grupo === 0 ? h("span", { class: "selo alerta" }, /^Triagem incompleta/.test(v.motivo) ? "Incompleta" : "Sem triagem")
+        : h("span", { class: "selo " + (v.risco ? "risco" : "ok") }, (v.risco ? "Risco" : "Sem risco") + (v.escoreTexto ? " · " + v.escoreTexto.replace(/^ESCORE /, "escore ").replace(/^STRONGKIDS /, "SK ") : ""));
+      return h("li", null, h("button", { class: "visita" + (v.risco ? " visita-risco" : ""), type: "button", onclick: function () { abrirPaciente(b); } },
+        h("span", { class: "visita-ordem", "aria-label": "Ordem " + v.ordem }, String(v.ordem)),
+        h("span", { class: "visita-info" },
+          h("span", { class: "visita-nome" }, v.nome || "(sem nome)"),
+          h("span", { class: "leito-info" }, "Leito " + v.leito + (v.prontuario ? " · Pront. " + v.prontuario : "")),
+          h("span", { class: "visita-motivo" + (v.atraso > 0 ? " atrasada" : "") }, v.motivo)),
+        selo));
+    }))];
   }
 
   function buscar(texto) {

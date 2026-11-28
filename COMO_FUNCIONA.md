@@ -22,7 +22,7 @@ index.html  →  carrega os scripts nesta ordem:
 É o maior arquivo e controla tudo o que aparece na tela:
 
 - **Login:** `telaUsuario()`. A lista de usuários e a senha de demonstração ficam nas variáveis `USUARIOS` e `SENHA_DEMO`, no início dessa parte.
-- **Mapa do dia:** `telaInicio()`, com a busca por prontuário, a lista de leitos com os selos Risco/Sem risco e o botão **+**.
+- **Mapa do dia:** `telaInicio()`, com a busca por prontuário, a lista de leitos com os selos Risco/Sem risco e o botão **+**. A aba **Visitas de hoje** é montada por `listaVisitas()`.
 - **Adicionar paciente:** `telaAdicionar()`, que consulta o "sistema" e pede o nome e o leito.
 - **Ficha do paciente:** `abrirPaciente()` e `renderPaciente()`, com as 6 etapas. O conteúdo de cada etapa fica no objeto `PASSO_RENDER` (identificação, peso e medidas, triagem, dieta, controles, revisar). O STRONGkids tem a função própria `passoStrongkids()`.
 - **Cálculos ao vivo:** `recalcular()` chama o `calculos.js` sempre que algo muda e atualiza IMC, %PP, escore e data de reavaliação.
@@ -44,6 +44,7 @@ Contas puras, sem tela e sem planilha. Por isso dá para testá-las sozinhas.
 - `strongkids()`: 4 perguntas, com a pergunta 2 valendo 2 pontos; resultado baixo, médio ou alto.
 - `proximaReavaliacao()`: +2 dias para risco, +7 para sem risco.
 - `triagemParaIdade()`: escolhe NRS 2002 (18 anos ou mais) ou STRONGkids (menos de 18).
+- `ordemVisitas()`: monta a lista "Visitas de hoje" e a ordem (sem triagem → em risco por escore → sem risco; empate: mais atrasado, depois leito).
 
 Quando falta um dado, essas funções devolvem **"pendente"** em vez de erro.
 

@@ -189,6 +189,54 @@
     return r;
   }
 
+  /**
+   * Lista de visitas do dia, na ordem sugerida.
+   * Entra: paciente do mapa sem triagem (ou com triagem incompleta) ou com reavaliação vencida/para hoje.
+   * Ordem: 1º sem triagem (POP: triar em 24–72 h) · 2º em risco, maior escore primeiro · 3º sem risco.
+   * Empates: mais dias de atraso primeiro, depois a ordem dos leitos.
+   * Sai da lista: ao salvar a triagem de hoje, a reavaliação vai para +2/+7 dias.
+   * blocos: [{ s, leito, campos: { prontuario, nome, triagem, escoreNRS, reavaliacao, visita, admissao } }]
+   */
+  function ordemVisitas(blocos, hojeISO) {
+    var hoje = lerData(hojeISO);
+    function dias(a, b) { return Math.round((a - b) / 864e5); }
+    var lista = [];
+    (blocos || []).forEach(function (b) {
+      var c = b.campos || {};
+      var temPaciente = (c.prontuario !== null && c.prontuario !== undefined && String(c.prontuario).trim() !== "") ||
+        (c.nome !== null && c.nome !== undefined && String(c.nome).trim() !== "");
+      if (!temPaciente) return;
+      var m = /(\d+)/.exec(c.escoreNRS || "");
+      var escore = m ? Number(m[1]) : null;
+      var temResultado = c.triagem === "Risco" || c.triagem === "Sem risco";
+      var semTriagem = !temResultado || escore === null;
+      var reav = lerData(c.reavaliacao), atraso = reav ? dias(hoje, reav) : null;
+      if (!semTriagem && (atraso === null || atraso < 0)) return; // reavaliação no futuro: fora da lista
+      var motivo, grupo;
+      if (semTriagem) {
+        grupo = 0;
+        var adm = lerData(c.admissao), internado = adm ? dias(hoje, adm) : null;
+        motivo = (lerData(c.visita) ? "Triagem incompleta" : "Sem triagem") +
+          (internado !== null && internado >= 0 ? " · internado há " + internado + (internado === 1 ? " dia" : " dias") : "");
+      } else {
+        grupo = c.triagem === "Risco" ? 1 : 2;
+        motivo = atraso > 0 ? "Reavaliação atrasada há " + atraso + (atraso === 1 ? " dia" : " dias") : "Reavaliar hoje";
+      }
+      lista.push({ s: b.s, leito: b.leito, nome: c.nome, prontuario: c.prontuario, grupo: grupo, escore: escore,
+        risco: grupo === 1, atraso: atraso, motivo: motivo, escoreTexto: c.escoreNRS || null });
+    });
+    lista.sort(function (a, b) {
+      if (a.grupo !== b.grupo) return a.grupo - b.grupo;
+      var ea = a.escore === null ? -1 : a.escore, eb = b.escore === null ? -1 : b.escore;
+      if (ea !== eb) return eb - ea;
+      var aa = a.atraso === null ? -1 : a.atraso, ab = b.atraso === null ? -1 : b.atraso;
+      if (aa !== ab) return ab - aa;
+      return a.s - b.s;
+    });
+    lista.forEach(function (v, i) { v.ordem = i + 1; });
+    return lista;
+  }
+
   /** Instrumentos de triagem disponíveis, escolhidos pela idade. */
   var TRIAGENS = {
     nrs2002: { id: "nrs2002", nome: "NRS 2002 (adultos e idosos)", curto: "NRS 2002", disponivel: true, idadeMinima: 18, calcular: nrs2002 },
@@ -201,6 +249,7 @@
   }
 
   var api = {
+    ordemVisitas: ordemVisitas,
     strongkids: strongkids, PERGUNTAS_STRONGKIDS: PERGUNTAS_STRONGKIDS, PONTOS_STRONGKIDS: PONTOS_STRONGKIDS,
     numero: numero, alturaEmMetros: alturaEmMetros, imc: imc,
     percPerdaPesoPlanilha: percPerdaPesoPlanilha, percPerdaPesoPOP: percPerdaPesoPOP,
