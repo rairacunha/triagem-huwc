@@ -30,4 +30,6 @@ Trabalho da disciplina *Métodos e Sistema de Trabalho*, Engenharia de Produçã
 5. Na tela inicial, **⬇ Baixar planilha** gera o `.xlsx` preenchido: abra no Excel e veja as abas *Nutri*, *Copa*, *Triagens NRS* e *Pendências*. **Recomeçar** volta ao início.
 
 ## Sobre o código
+Explicação de cada arquivo `.js` e `.json`: **[COMO_FUNCIONA.md](COMO_FUNCIONA.md)**.
+
 App web estático (HTML, CSS e JavaScript), sem servidor. A planilha é editada no próprio navegador com [JSZip](https://stuk.github.io/jszip/) (licença MIT, ver `JSZIP_LICENSE.md`), célula por célula, preservando fórmulas, formatação e listas suspensas.
